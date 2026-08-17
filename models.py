@@ -8,8 +8,21 @@ coordinated edit across both repos, not an automatic one.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
+
+
+@dataclass
+class Provider:
+    provider_id: str
+    name: str
+    specialties: list[str] = field(default_factory=list)
+    specialty: str | None = None
+
+    def __post_init__(self) -> None:
+        if self.specialty:
+            if self.specialty not in self.specialties:
+                self.specialties.append(self.specialty)
 
 
 @dataclass
