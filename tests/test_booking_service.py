@@ -26,8 +26,8 @@ class FakeNotifier(Notifier):
     def appointment_booked(self, appointment_id, patient_id):
         self.booked.append((appointment_id, patient_id))
 
-    def appointment_cancelled(self, appointment_id, patient_id):
-        self.cancelled.append((appointment_id, patient_id))
+    def appointment_cancelled(self, appointment_id, patient_id, cancellation_reason):
+        self.cancelled.append((appointment_id, patient_id, cancellation_reason))
 
 
 def test_book_notifies():
@@ -48,6 +48,17 @@ def test_cancel_notifies():
     notifier = FakeNotifier()
     service = BookingService(notifier=notifier)
     service.book(_appointment())
-    service.cancel("a1")
-    assert notifier.cancelled == [("a1", "p1")]
-    assert service.get("a1").status == "cancelled"
+    service.cancel("a1", "patient requested")
+    assert notifier.cancelled == [("a1", "p1", "patient requested")]
+    appointment = service.get("a1")
+    assert appointment.status == "cancelled"
+    assert appointment.cancellation_reason == "patient requested"
+
+
+def test_cancel_requires_non_empty_reason():
+    service = BookingService()
+    service.book(_appointment())
+    with pytest.raises(ValueError):
+        service.cancel("a1", "")
+    with pytest.raises(ValueError):
+        service.cancel("a1", "   ")

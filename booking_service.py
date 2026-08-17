@@ -33,10 +33,13 @@ class BookingService:
         self._notifier.appointment_booked(appointment.appointment_id, appointment.patient_id)
         return appointment
 
-    def cancel(self, appointment_id: str) -> Appointment:
+    def cancel(self, appointment_id: str, cancellation_reason: str) -> Appointment:
+        if not cancellation_reason or not cancellation_reason.strip():
+            raise ValueError("Cancellation reason is required and cannot be empty")
         appointment = self._appointments[appointment_id]
         appointment.status = "cancelled"
-        self._notifier.appointment_cancelled(appointment_id, appointment.patient_id)
+        appointment.cancellation_reason = cancellation_reason
+        self._notifier.appointment_cancelled(appointment_id, appointment.patient_id, cancellation_reason)
         return appointment
 
     def get(self, appointment_id: str) -> Appointment | None:

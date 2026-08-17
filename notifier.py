@@ -11,7 +11,7 @@ from typing import Protocol
 
 class Notifier(Protocol):
     def appointment_booked(self, appointment_id: str, patient_id: str) -> None: ...
-    def appointment_cancelled(self, appointment_id: str, patient_id: str) -> None: ...
+    def appointment_cancelled(self, appointment_id: str, patient_id: str, cancellation_reason: str) -> None: ...
 
 
 class NullNotifier:
@@ -22,5 +22,5 @@ class NullNotifier:
     def appointment_booked(self, appointment_id: str, patient_id: str) -> None:
         pass
 
-    def appointment_cancelled(self, appointment_id: str, patient_id: str) -> None:
+    def appointment_cancelled(self, appointment_id: str, patient_id: str, cancellation_reason: str) -> None:
         pass
