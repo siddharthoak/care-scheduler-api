@@ -87,3 +87,13 @@ def test_cancel_requires_non_punctuation_reason():
             service.cancel("a1", punc)
         assert "cannot be a placeholder" in str(excinfo.value)
 
+
+def test_cancel_requires_non_placeholder_reason_variations():
+    service = BookingService()
+    service.book(_appointment())
+    with pytest.raises(ValueError):
+        service.cancel("a1", "  n/a  ")
+    with pytest.raises(ValueError):
+        service.cancel("a1", "   NULL   ")
+
+
