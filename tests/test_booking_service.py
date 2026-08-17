@@ -62,3 +62,28 @@ def test_cancel_requires_non_empty_reason():
         service.cancel("a1", "")
     with pytest.raises(ValueError):
         service.cancel("a1", "   ")
+
+
+def test_cancel_requires_non_placeholder_reason():
+    service = BookingService()
+    service.book(_appointment())
+    placeholders = ["placeholder", "none", "n/a", "na", "no reason", "blank", "test", "tbd", "temp", "null", "undefined"]
+    for placeholder in placeholders:
+        with pytest.raises(ValueError) as excinfo:
+            service.cancel("a1", placeholder)
+        assert "cannot be a placeholder" in str(excinfo.value)
+
+        # check case-insensitive placeholder
+        with pytest.raises(ValueError):
+            service.cancel("a1", placeholder.upper())
+
+
+def test_cancel_requires_non_punctuation_reason():
+    service = BookingService()
+    service.book(_appointment())
+    punctuations = ["-", "...", "???", "!!!", " - - "]
+    for punc in punctuations:
+        with pytest.raises(ValueError) as excinfo:
+            service.cancel("a1", punc)
+        assert "cannot be a placeholder" in str(excinfo.value)
+
