@@ -13,6 +13,10 @@ class DoubleBookingError(Exception):
     pass
 
 
+class CancellationReasonError(ValueError):
+    pass
+
+
 class BookingService:
     def __init__(self, notifier: Notifier | None = None) -> None:
         self._appointments: dict[str, Appointment] = {}
@@ -33,9 +37,21 @@ class BookingService:
         self._notifier.appointment_booked(appointment.appointment_id, appointment.patient_id)
         return appointment
 
-    def cancel(self, appointment_id: str) -> Appointment:
+    def cancel(self, appointment_id: str, reason: str) -> Appointment:
+        if reason is None:
+            raise CancellationReasonError("Cancellation reason is required.")
+        if not isinstance(reason, str):
+            raise CancellationReasonError("Cancellation reason must be a string.")
+
+        trimmed_reason = reason.strip()
+        if len(trimmed_reason) < 1:
+            raise CancellationReasonError("Cancellation reason cannot be empty.")
+        if len(trimmed_reason) > 200:
+            raise CancellationReasonError("Cancellation reason cannot be over 200 characters.")
+
         appointment = self._appointments[appointment_id]
         appointment.status = "cancelled"
+        appointment.cancellation_reason = trimmed_reason
         self._notifier.appointment_cancelled(appointment_id, appointment.patient_id)
         return appointment
 
