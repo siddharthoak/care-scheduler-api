@@ -129,3 +129,17 @@ def test_double_booking_rejected_even_if_warning_ignored():
     with pytest.raises(DoubleBookingError):
         service.book(_appointment(appointment_id="a2", start_time=datetime(2026, 9, 1, 10, 0)), ignore_warnings=True)
 
+
+def test_same_day_duplicate_warning_message_content():
+    service = BookingService()
+    # Existing active appointment with prov1 for patient p1 at 2:00 PM
+    service.book(_appointment(appointment_id="a1", patient_id="p1", provider_id="prov1", start_time=datetime(2026, 9, 1, 14, 0)))
+    
+    # Try to book a new appointment at 10:00 AM on the same day (should raise warning)
+    with pytest.raises(SameDayDuplicateWarning) as exc_info:
+        service.book(_appointment(appointment_id="a2", patient_id="p1", provider_id="prov1", start_time=datetime(2026, 9, 1, 10, 0)))
+    
+    # Verify that the warning message contains the correct details for patient presentation
+    assert "Patient p1 already has an active appointment with provider prov1 later on the same day" in str(exc_info.value)
+    assert "2026-09-01" in str(exc_info.value)
+

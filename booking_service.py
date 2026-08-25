@@ -14,6 +14,10 @@ class DoubleBookingError(Exception):
 
 
 class SameDayDuplicateWarning(Exception):
+    """Raised when a patient attempts to book a duplicate appointment on the same day
+    with the same provider, to be presented as a warning across the full booking
+    experience (including to the patient).
+    """
     pass
 
 
