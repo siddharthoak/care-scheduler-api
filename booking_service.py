@@ -13,12 +13,17 @@ class DoubleBookingError(Exception):
     pass
 
 
+class SameDayDuplicateWarning(Exception):
+    pass
+
+
 class BookingService:
     def __init__(self, notifier: Notifier | None = None) -> None:
         self._appointments: dict[str, Appointment] = {}
         self._notifier = notifier or NullNotifier()
 
-    def book(self, appointment: Appointment) -> Appointment:
+    def book(self, appointment: Appointment, ignore_warnings: bool = False) -> Appointment:
+        # First check the same-slot double-booking hard block
         for existing in self._appointments.values():
             if (
                 existing.provider_id == appointment.provider_id
@@ -29,6 +34,23 @@ class BookingService:
                     f"Provider {appointment.provider_id} already has an active "
                     f"appointment at {appointment.start_time}"
                 )
+
+        # Then check for same-day duplicate booking later that day (warn)
+        if not ignore_warnings:
+            for existing in self._appointments.values():
+                if (
+                    existing.patient_id == appointment.patient_id
+                    and existing.provider_id == appointment.provider_id
+                    and existing.status == "scheduled"
+                    and existing.start_time.date() == appointment.start_time.date()
+                    and existing.start_time > appointment.start_time
+                ):
+                    raise SameDayDuplicateWarning(
+                        f"Patient {appointment.patient_id} already has an active "
+                        f"appointment with Provider {appointment.provider_id} "
+                        f"later that day at {existing.start_time}"
+                    )
+
         self._appointments[appointment.appointment_id] = appointment
         self._notifier.appointment_booked(appointment.appointment_id, appointment.patient_id)
         return appointment
