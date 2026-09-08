@@ -2,7 +2,7 @@ from datetime import datetime
 
 import pytest
 
-from booking_service import BookingService, DoubleBookingError
+from booking_service import BookingService, DoubleBookingError, ValidationError
 from models import Appointment
 from notifier import Notifier
 
@@ -48,6 +48,48 @@ def test_cancel_notifies():
     notifier = FakeNotifier()
     service = BookingService(notifier=notifier)
     service.book(_appointment())
-    service.cancel("a1")
+    service.cancel("a1", "No longer needed")
     assert notifier.cancelled == [("a1", "p1")]
     assert service.get("a1").status == "cancelled"
+
+
+def test_cancel_success_echos_and_trims_reason():
+    service = BookingService()
+    service.book(_appointment())
+    
+    # Check that it trims whitespace and echoes back the reason
+    appointment = service.cancel("a1", "   Schedule conflict   ")
+    assert appointment.status == "cancelled"
+    assert appointment.cancellation_reason == "Schedule conflict"
+    assert service.get("a1").cancellation_reason == "Schedule conflict"
+
+
+def test_cancel_validation_errors():
+    service = BookingService()
+    service.book(_appointment())
+
+    # None / non-string validation
+    with pytest.raises(ValidationError) as exc:
+        service.cancel("a1", None)
+    assert "must be a string" in str(exc.value)
+
+    # Empty validation
+    with pytest.raises(ValidationError) as exc:
+        service.cancel("a1", "")
+    assert "cannot be empty" in str(exc.value)
+
+    # Whitespace-only validation
+    with pytest.raises(ValidationError) as exc:
+        service.cancel("a1", "   \t\n  ")
+    assert "cannot be empty" in str(exc.value)
+
+    # Over 200 characters validation
+    long_reason = "a" * 201
+    with pytest.raises(ValidationError) as exc:
+        service.cancel("a1", long_reason)
+    assert "cannot exceed 200 characters" in str(exc.value)
+
+    # Exactly 200 characters is allowed
+    service.cancel("a1", "a" * 200)
+    assert service.get("a1").status == "cancelled"
+    assert service.get("a1").cancellation_reason == "a" * 200
