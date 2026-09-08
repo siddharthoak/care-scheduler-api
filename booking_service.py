@@ -5,7 +5,7 @@ in sync by hand across the two repos since there's no shared package).
 
 from __future__ import annotations
 
-from models import Appointment
+from models import Appointment, Provider
 from notifier import Notifier, NullNotifier
 
 
@@ -16,7 +16,22 @@ class DoubleBookingError(Exception):
 class BookingService:
     def __init__(self, notifier: Notifier | None = None) -> None:
         self._appointments: dict[str, Appointment] = {}
+        self._providers: dict[str, Provider] = {}
         self._notifier = notifier or NullNotifier()
+
+    def add_provider(self, provider: Provider) -> Provider:
+        if not provider.specialties:
+            raise ValueError("Each provider must have one or more specialties recorded against them.")
+        self._providers[provider.provider_id] = provider
+        return provider
+
+    def list_providers(self, specialty: str | None = None) -> list[Provider]:
+        if not specialty:
+            return list(self._providers.values())
+        return [
+            p for p in self._providers.values()
+            if p.specialties and any(s.strip().lower() == specialty.strip().lower() for s in p.specialties)
+        ]
 
     def book(self, appointment: Appointment) -> Appointment:
         for existing in self._appointments.values():
